@@ -6,7 +6,9 @@ metadata:
   labels:
     app: playground
 spec:
-  type: ClusterIP
+  # LoadBalancer: K3s ServiceLB opens port 8888 on the k3d nodes, and the
+  # k3d load balancer maps it to localhost:8888 on the host.
+  type: LoadBalancer
 
   ports:
   - name: http

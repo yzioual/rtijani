@@ -12,12 +12,14 @@ create_k3d_cluster() {
 	fi
 
 	log_info "Creating K3d cluster: $CLUSTER_NAME"
+	# Publish the app port on the host through the k3d load balancer.
+	# The playground Service is of type LoadBalancer on the same port, so
+	# localhost:$APP_PORT keeps working when Argo CD replaces the pod (v1 -> v2).
 	k3d cluster create "$CLUSTER_NAME" \
 		--agents 2 \
 		--servers 1 \
 		--wait \
-		--port "80:80@loadbalancer" \
-		--port "443:443@loadbalancer"
+		--port "$APP_PORT:$APP_PORT@loadbalancer"
 
 	log_info "K3d cluster created successfully"
 }
@@ -149,8 +151,9 @@ setup_argo_cd() {
 setup_port_forwarding() {
 	log_info "Setting up port-forwarding..."
 
+	# Only the Argo CD UI uses a port-forward: its pod does not change during
+	# the defense. The app is reached through the k3d load balancer instead.
 	pkill -f "kubectl port-forward.*argocd-server" || true
-	pkill -f "kubectl port-forward.*svc/playground" || true
 	sleep 1
 
 	kubectl port-forward \
@@ -158,19 +161,26 @@ setup_port_forwarding() {
 		svc/argocd-server "$ARGOCD_PORT_LOCAL:$ARGOCD_PORT" >/dev/null 2>&1 &
 	local argocd_pf_pid=$!
 
-	kubectl port-forward \
-		-n "$DEV_NS" \
-		svc/playground "$APP_PORT:8888" >/dev/null 2>&1 &
-	local app_pf_pid=$!
-
 	log_info "Argo CD UI:     https://localhost:$ARGOCD_PORT_LOCAL (PID: $argocd_pf_pid)"
-	log_info "Playground app: http://localhost:$APP_PORT (PID: $app_pf_pid)"
 	sleep 3
 
 	if ! kill -0 "$argocd_pf_pid" 2>/dev/null; then
 		log_warn "Argo CD port-forward stopped (is port $ARGOCD_PORT_LOCAL already in use?)"
 	fi
-	if ! kill -0 "$app_pf_pid" 2>/dev/null; then
-		log_warn "Playground port-forward stopped (is svc/playground in '$DEV_NS'?)"
-	fi
+}
+
+check_app_access() {
+	log_info "Checking the app at http://localhost:$APP_PORT ..."
+
+	# ServiceLB needs a few seconds to open the port on the k3d nodes.
+	for _ in $(seq 1 30); do
+		if curl -fsS -m 3 "http://localhost:$APP_PORT/" 2>/dev/null; then
+			echo
+			log_info "Playground app: http://localhost:$APP_PORT"
+			return 0
+		fi
+		sleep 2
+	done
+
+	log_warn "App not reachable on localhost:$APP_PORT yet (is svc/playground of type LoadBalancer in '$DEV_NS'?)"
 }

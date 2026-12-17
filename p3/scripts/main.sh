@@ -20,8 +20,9 @@ main() {
 	setup_argo_cd
 	log_info "Argo CD is set up and the app is deployed"
 
-	# Expose the Argo CD UI and the app on localhost
+	# Expose the Argo CD UI on localhost (the app is exposed by the k3d load balancer)
 	setup_port_forwarding
+	check_app_access
 
 	# the end
 	finish
