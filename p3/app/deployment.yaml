@@ -5,7 +5,7 @@ metadata:
   namespace: dev
   labels:
     app: playground
-    version: v2
+    version: v1
 spec:
   replicas: 1
 
@@ -23,13 +23,13 @@ spec:
     metadata:
       labels:
         app: playground
-        version: v2
+        version: v1
     spec:
       restartPolicy: Always
 
       containers:
       - name: playground
-        image: wil42/playground:v2
+        image: wil42/playground:v1
         imagePullPolicy: IfNotPresent
 
         ports:
