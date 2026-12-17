@@ -57,7 +57,7 @@ SCRIPT
 # Vagrant Configuration
 # -------------------------------------------------------------
 Vagrant.configure("2") do |config|
-  config.vm.box = "debian/bookworm64"
+  config.vm.box = "bento/debian-13"
   config.ssh.insert_key = true
 
   # Node 1: Controller / Server

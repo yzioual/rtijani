@@ -2,15 +2,8 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: app-ingress
-  annotations:
-    kubernetes.io/ingress.class: "traefik"
 spec:
-  # Any request not matching host rules below will be routed here:
-  defaultBackend:
-    service:
-      name: app3-service
-      port:
-        number: 80
+  ingressClassName: traefik
   rules:
   - host: app1.com
     http:
@@ -30,5 +23,16 @@ spec:
         backend:
           service:
             name: app2-service
+            port:
+              number: 80
+  # No host: matches any request not matched above (Traefik ignores
+  # spec.defaultBackend, so this catch-all rule is the default route).
+  - http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: app3-service
             port:
               number: 80

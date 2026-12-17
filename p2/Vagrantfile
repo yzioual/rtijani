@@ -31,15 +31,15 @@ $server_script = <<-SCRIPT
 SCRIPT
 
 Vagrant.configure("2") do |config|
-  config.vm.box = "debian/bookworm64"
+  config.vm.box = "bento/debian-13"
   config.ssh.insert_key = true
 
-  config.vm.define "waiziS" do |server|
-    server.vm.hostname = "waiziS"
+  config.vm.define "yzioualS" do |server|
+    server.vm.hostname = "yzioualS"
     server.vm.network "private_network", ip: "192.168.56.110"
 
     server.vm.provider "virtualbox" do |vb|
-      vb.name = "waiziS"
+      vb.name = "yzioualS"
       vb.cpus = 1
       vb.memory = 1024
     end
